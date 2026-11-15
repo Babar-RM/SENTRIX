@@ -1,0 +1,4 @@
+model,pr_auc,roc_auc,precision,recall,f1,threshold,best_iter,params
+Config_2,0.6377,0.9268,0.9229,0.358,0.5159,0.5,2113,"{""num_leaves"": 64, ""learning_rate"": 0.05, ""colsample_bytree"": 0.5, ""min_child_samples"": 50, ""reg_lambda"": 1}"
+Config_3,0.6356,0.9293,0.9082,0.3511,0.5064,0.5,1947,"{""num_leaves"": 128, ""learning_rate"": 0.03, ""colsample_bytree"": 0.4, ""min_child_samples"": 100, ""reg_lambda"": 5}"
+Config_1,0.6192,0.923,0.8997,0.3508,0.5047,0.5,2255,"{""num_leaves"": 31, ""learning_rate"": 0.05, ""colsample_bytree"": 0.8, ""min_child_samples"": 20, ""reg_lambda"": 0}"

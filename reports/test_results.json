@@ -1,0 +1,25 @@
+{
+  "test_pr_auc": 0.5548,
+  "test_roc_auc": 0.903,
+  "cost_vs_no_model": [
+    {
+      "review_cost_$": 5,
+      "saved_fixed_%": 58.1,
+      "saved_amount_%": 58.6
+    },
+    {
+      "review_cost_$": 10,
+      "saved_fixed_%": 52.1,
+      "saved_amount_%": 54.6
+    },
+    {
+      "review_cost_$": 25,
+      "saved_fixed_%": 34.1,
+      "saved_amount_%": 42.8
+    }
+  ],
+  "thresholds": {
+    "review": 0.02,
+    "block": 0.4116
+  }
+}

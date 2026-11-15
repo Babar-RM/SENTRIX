@@ -1,0 +1,12 @@
+{
+  "cost_assumptions": {
+    "fn_fixed": 100,
+    "fp_cost": 5,
+    "tp_cost": 0
+  },
+  "best_threshold_fixed": 0.01,
+  "best_threshold_amount": 0.01,
+  "block_threshold_precision_90": 0.4116,
+  "nomodel_cost_fixed": 304200.0,
+  "nomodel_cost_amount": 496907.58790540695
+}
