@@ -13,8 +13,11 @@ Every non-trivial feature begins with an RFC following the standard template bel
 | **0001** | Scoring Service and API Contract | **Implemented** | Core FastAPI service, Pydantic schemas, LightGBM inference, parity validation | [`0001-scoring-service-and-api-contract.md`](0001-scoring-service-and-api-contract.md) |
 | **0002** | Per-Transaction Explanations (TreeSHAP) | **Implemented** | Native TreeSHAP attribution, human-readable labels, conditional execution | [`0002-per-transaction-explanations.md`](0002-per-transaction-explanations.md) |
 | **0003** | Prediction Logging and Stats Service | **Implemented** | SQLite WAL logging, async resilience, KPI aggregations, review feed | [`0003-prediction-logging-and-stats.md`](0003-prediction-logging-and-stats.md) |
-| **0004** | Stream Simulator & Replay Engine | *Planned* | Replaying held-out test stream, synthetic clock synchronization, speed factors | Target: `0004-stream-simulator.md` |
-| **0005** | Real-Time Drift & Quality Monitoring | *Planned* | Population Stability Index (PSI), score drift, feature missingness shift | Target: `0005-drift-monitoring.md` |
+| **0004** | Stream Simulator and Replay Engine | **Proposed** | Background test replay, pacing dial, loop control, synthetic drift injection | [`0004-stream-simulator.md`](0004-stream-simulator.md) |
+| **0005** | Real-Time Drift and Quality Monitoring | **Proposed** | Population Stability Index (PSI), score drift, feature missingness shift | [`0005-drift-monitoring.md`](0005-drift-monitoring.md) |
+| **0006** | Packaging, Containerization, and CI/CD | **Proposed** | Docker Compose, lightweight CI testing strategy, GitHub Actions | [`0006-packaging-testing-and-ci.md`](0006-packaging-testing-and-ci.md) |
+| **0007** | SENTRIX React Analyst Dashboard | **Proposed** | Interactive Vite/React UI, live feed, review queue with SHAP, KPI metrics | [`0007-react-dashboard.md`](0007-react-dashboard.md) |
+| **0008** | Latency Benchmarking and Serving Optimization | **Proposed** | Systematic benchmark harness, serving optimization ladder, latency reports | [`0008-latency-benchmarking-and-optimization.md`](0008-latency-benchmarking-and-optimization.md) |
 
 ---
 

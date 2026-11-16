@@ -28,11 +28,13 @@ The platform features:
 | **Final Train & Single Test** | Completed | Final 2,113-tree LightGBM model evaluated once on test set (`notebooks/06_final_train_test.ipynb`) |
 | **Artifact Export** | Completed | Model weights, feature spec, threshold config, and 5,000-row stream sample (`notebooks/07_export_for_backend.ipynb`) |
 | **Backend Core API & Parity** | Implemented | Production FastAPI scoring service, Pydantic contracts, sub-50 ms inference, parity script ([RFC 0001](docs/rfcs/0001-scoring-service-and-api-contract.md)) |
-| **Backend Explainability** | Implemented | Spec finalized; TreeSHAP log-odds explanations ([RFC 0002](docs/rfcs/0002-per-transaction-explanations.md)) |
-| **Backend Storage & Stats** | Implemented | Spec finalized; SQLite WAL persistence and KPI analytics ([RFC 0003](docs/rfcs/0003-prediction-logging-and-stats.md)) |
-| **Stream Simulator** | Planned | Replay engine with time dilation and speed factors ([RFC 0004](docs/rfcs/README.md)) |
-| **Drift Monitoring** | Planned | Real-time PSI, score distribution shift, missingness tracking ([RFC 0005](docs/rfcs/README.md)) |
-| **React Dashboard & Docker** | Planned | Modern interactive dashboard and containerized deployment |
+| **Backend Explainability** | Implemented | Production TreeSHAP log-odds feature attribution & human-readable labels ([RFC 0002](docs/rfcs/0002-per-transaction-explanations.md)) |
+| **Backend Storage & Stats** | Implemented | Production SQLite WAL persistence, live KPI analytics, review feed ([RFC 0003](docs/rfcs/0003-prediction-logging-and-stats.md)) |
+| **Stream Simulator** | In Progress | Background replay engine with pacing, looping, and drift injection ([RFC 0004](docs/rfcs/0004-stream-simulator.md)) |
+| **Drift Monitoring** | Planned | Real-time PSI, score distribution shift, missingness tracking ([RFC 0005](docs/rfcs/0005-drift-monitoring.md)) |
+| **Packaging & CI** | Planned | Docker Compose, lightweight CI testing fixtures, GitHub Actions ([RFC 0006](docs/rfcs/0006-packaging-testing-and-ci.md)) |
+| **React Dashboard** | Planned | Interactive Vite/React UI, live feed, review queue with SHAP, KPI metrics ([RFC 0007](docs/rfcs/0007-react-dashboard.md)) |
+| **Latency Benchmarking** | Planned | Serving optimization ladder and empirical benchmark report ([RFC 0008](docs/rfcs/0008-latency-benchmarking-and-optimization.md)) |
 
 ---
 
@@ -60,7 +62,12 @@ SENTRIX/
 │       ├── README.md                    # RFC Registry and standard authoring template
 │       ├── 0001-scoring-service-and-api-contract.md
 │       ├── 0002-per-transaction-explanations.md
-│       └── 0003-prediction-logging-and-stats.md
+│       ├── 0003-prediction-logging-and-stats.md
+│       ├── 0004-stream-simulator.md
+│       ├── 0005-drift-monitoring.md
+│       ├── 0006-packaging-testing-and-ci.md
+│       ├── 0007-react-dashboard.md
+│       └── 0008-latency-benchmarking-and-optimization.md
 ├── notebooks/                           # Chronological Jupyter research notebooks
 │   ├── 00_setup.ipynb                   # Raw data merge, memory downcasting, baseline EDA
 │   ├── 02_split.ipynb                   # Chronological 70/15/15 time split & feature spec
