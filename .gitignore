@@ -1,0 +1,32 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+
+# Data and heavy artifacts (kept on Drive / Releases)
+dataset/
+backend/data/*
+!backend/data/.gitkeep
+backend/runtime/*
+!backend/runtime/.gitkeep
+backend/artifacts/lgbm_final.txt
+*.parquet
+*.csv
+*.db
+*.sqlite
+
+# Small result tables ARE committed
+!reports/*.csv
+
+# Notebooks and tooling
+.ipynb_checkpoints/
+
+# Frontend
+node_modules/
+frontend/dist/
+
+# OS / editor
+.DS_Store
+.vscode/

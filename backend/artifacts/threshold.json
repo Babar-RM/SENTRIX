@@ -1,0 +1,6 @@
+{
+  "review_threshold": 0.02,
+  "block_threshold": 0.4116,
+  "best_iteration": 2113,
+  "chosen_on": "validation"
+}
