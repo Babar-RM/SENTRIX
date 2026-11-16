@@ -22,10 +22,13 @@ import numpy as np
 import pandas as pd
 
 from app.config import settings
+from app.explain import TreeExplainer
 from app.schemas import (
     DecisionTier,
+    ExplainMode,
     ModelInfoResponse,
     PredictResponse,
+    ReasonItem,
     ThresholdValues,
 )
 
@@ -58,6 +61,7 @@ class FraudScorer:
         self.model_card_path = model_card_path or settings.MODEL_CARD_PATH
 
         self.booster: Optional[lgb.Booster] = None
+        self.explainer: Optional[TreeExplainer] = None
         self.feature_order: List[str] = []
         self.feature_set: Set[str] = set()
         self.categorical_cols: List[str] = []
@@ -123,6 +127,7 @@ class FraudScorer:
         sha_prefix = compute_file_sha256(self.model_path)[:8]
         self.model_version = f"lgbm-{self.best_iteration}-{sha_prefix}"
         self.booster = lgb.Booster(model_file=str(self.model_path))
+        self.explainer = TreeExplainer(self.booster, self.feature_order)
 
         # 4. Load model card if available
         if self.model_card_path.exists():
@@ -189,10 +194,25 @@ class FraudScorer:
         else:
             return DecisionTier.APPROVE
 
+    def should_explain(self, decision: DecisionTier, explain_mode: ExplainMode) -> bool:
+        """Determine whether TreeSHAP explanations should be evaluated per RFC 0002.
+
+        - explain=false: Never generate explanations.
+        - explain=true: Always generate explanations.
+        - explain=auto: Generate explanations only for flagged decisions (review or block).
+        """
+        if explain_mode == ExplainMode.FALSE:
+            return False
+        if explain_mode == ExplainMode.TRUE:
+            return True
+        return decision in (DecisionTier.REVIEW, DecisionTier.BLOCK)
+
     def predict_row(
         self,
         raw_features: Dict[str, Any],
         transaction_id: Optional[str] = None,
+        explain_mode: ExplainMode = ExplainMode.AUTO,
+        top_k: int = 5,
     ) -> Tuple[PredictResponse, pd.DataFrame]:
         """Score a single transaction payload, returning prediction response and aligned frame."""
         if not self._is_loaded or self.booster is None:
@@ -203,10 +223,16 @@ class FraudScorer:
         t_start = time.perf_counter()
         df, ignored = self.build_feature_frame(raw_features)
         raw_scores = self.booster.predict(df)
-        t_end = time.perf_counter()
 
         score = float(raw_scores[0])
         decision = self.determine_decision(score)
+
+        # Conditionally generate explanations
+        reasons: Optional[List[ReasonItem]] = None
+        if self.should_explain(decision, explain_mode) and self.explainer is not None:
+            reasons = self.explainer.explain_frame(df, raw_features, top_k=top_k)
+
+        t_end = time.perf_counter()
         latency_ms = round((t_end - t_start) * 1000, 2)
 
         resp = PredictResponse(
@@ -220,7 +246,7 @@ class FraudScorer:
             model_version=self.model_version,
             latency_ms=latency_ms,
             ignored_fields=ignored,
-            reasons=None,
+            reasons=reasons,
         )
         return resp, df
 

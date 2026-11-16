@@ -1,6 +1,6 @@
 # RFC 0002: Per-Transaction Explanations (TreeSHAP Reasons)
 
-- **Status:** Proposed
+- **Status:** Implemented
 - **Author:** Babar
 - **Date:** 2026-11-15
 - **Related:** [RFC 0001: Scoring Service and API Contract](0001-scoring-service-and-api-contract.md), [RFC 0003: Prediction Logging and Stats](0003-prediction-logging-and-stats.md)

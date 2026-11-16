@@ -145,5 +145,6 @@ def predict_transaction(
     response, _ = scorer.predict_row(
         raw_features=payload.features,
         transaction_id=payload.transaction_id,
+        explain_mode=explain,
     )
     return response
