@@ -7,6 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
+from app.explain import TreeExplainer
 from app.schemas import DecisionTier
 from app.scoring import FraudScorer
 
@@ -29,8 +30,11 @@ def mock_scorer():
     scorer._is_loaded = True
 
     mock_booster = MagicMock()
-    mock_booster.predict.return_value = np.array([0.015])  # Approve tier
+    mock_booster.predict.side_effect = lambda df, pred_contrib=False: (
+        np.array([[0.3, -0.1, 0.2, -2.5]]) if pred_contrib else np.array([0.015])
+    )
     scorer.booster = mock_booster
+    scorer.explainer = TreeExplainer(mock_booster, scorer.feature_order)
     return scorer
 
 
@@ -87,6 +91,30 @@ def test_predict_success_approve(client: TestClient):
     assert data["thresholds"]["block"] == 0.4116
     assert data["ignored_fields"] == ["unknown_extra_feature"]
     assert data["latency_ms"] >= 0
+
+
+def test_predict_with_explain_params(client: TestClient):
+    """Verify explain=true and explain=false behavior via query parameters (RFC 0002)."""
+    payload = {
+        "features": {
+            "TransactionAmt": 45.0,
+            "ProductCD": "W",
+        }
+    }
+    # explain=false -> reasons is None
+    resp_false = client.post("/predict?explain=false", json=payload)
+    assert resp_false.status_code == 200
+    assert resp_false.json()["reasons"] is None
+
+    # explain=true -> reasons populated with top drivers
+    resp_true = client.post("/predict?explain=true", json=payload)
+    assert resp_true.status_code == 200
+    reasons = resp_true.json()["reasons"]
+    assert reasons is not None
+    assert len(reasons) > 0
+    assert "label" in reasons[0]
+    assert "direction" in reasons[0]
+    assert "contribution" in reasons[0]
 
 
 def test_predict_missing_amount_returns_422(client: TestClient):

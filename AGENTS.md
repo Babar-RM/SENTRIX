@@ -28,7 +28,7 @@ The platform features:
 | **Final Train & Single Test** | Completed | Final 2,113-tree LightGBM model evaluated once on test set (`notebooks/06_final_train_test.ipynb`) |
 | **Artifact Export** | Completed | Model weights, feature spec, threshold config, and 5,000-row stream sample (`notebooks/07_export_for_backend.ipynb`) |
 | **Backend Core API & Parity** | Implemented | Production FastAPI scoring service, Pydantic contracts, sub-50 ms inference, parity script ([RFC 0001](docs/rfcs/0001-scoring-service-and-api-contract.md)) |
-| **Backend Explainability** | RFC Proposed | Spec finalized; TreeSHAP log-odds explanations ([RFC 0002](docs/rfcs/0002-per-transaction-explanations.md)) |
+| **Backend Explainability** | Implemented | Spec finalized; TreeSHAP log-odds explanations ([RFC 0002](docs/rfcs/0002-per-transaction-explanations.md)) |
 | **Backend Storage & Stats** | RFC Proposed | Spec finalized; SQLite WAL persistence and KPI analytics ([RFC 0003](docs/rfcs/0003-prediction-logging-and-stats.md)) |
 | **Stream Simulator** | Planned | Replay engine with time dilation and speed factors ([RFC 0004](docs/rfcs/README.md)) |
 | **Drift Monitoring** | Planned | Real-time PSI, score distribution shift, missingness tracking ([RFC 0005](docs/rfcs/README.md)) |
