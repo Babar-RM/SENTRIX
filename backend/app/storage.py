@@ -129,6 +129,57 @@ class PredictionStorage:
             )
             return False
 
+    def insert_many(self, records: List[Dict[str, Any]]) -> int:
+        """Batch insert multiple prediction records inside a single transaction.
+
+        Used by the stream simulator for micro-batched persistence to minimize WAL locks.
+        """
+        if not records:
+            return 0
+
+        prepared_rows = []
+        for r in records:
+            ts = r.get("ts_utc") or datetime.now(timezone.utc).isoformat()
+            reasons = r.get("reasons")
+            reasons_json = json.dumps([x.model_dump() for x in reasons]) if reasons else r.get("reasons_json")
+            monitor_data = r.get("monitor_data")
+            monitor_json = json.dumps(monitor_data) if monitor_data else r.get("monitor_json")
+
+            prepared_rows.append(
+                (
+                    ts,
+                    r["transaction_id"],
+                    r.get("transaction_dt"),
+                    float(r["amount"]),
+                    float(r["score"]),
+                    r["decision"],
+                    float(r["latency_ms"]),
+                    r["model_version"],
+                    r.get("source", "simulator"),
+                    r.get("actual_label"),
+                    reasons_json,
+                    monitor_json,
+                )
+            )
+
+        try:
+            with self._get_connection() as conn:
+                conn.executemany(
+                    """
+                    INSERT INTO predictions (
+                        ts_utc, transaction_id, transaction_dt, amount, score,
+                        decision, latency_ms, model_version, source,
+                        actual_label, reasons_json, monitor_json
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+                    """,
+                    prepared_rows,
+                )
+                conn.commit()
+            return len(prepared_rows)
+        except Exception as exc:
+            logger.warning("SENTRIX Storage Warning: Batch insert failed for %d records: %s", len(records), exc)
+            return 0
+
     def get_recent_predictions(
         self,
         limit: int = 50,

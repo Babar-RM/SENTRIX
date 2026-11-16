@@ -50,6 +50,7 @@ class Settings(BaseSettings):
 
     # Operational controls
     ALLOW_ADMIN_RESET: bool = False
+    SIM_MAX_RATE: int = 100
 
     model_config = SettingsConfigDict(
         env_file=".env",

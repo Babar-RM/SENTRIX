@@ -23,9 +23,13 @@ from app.schemas import (
     PredictRequest,
     PredictResponse,
     RecentPredictionsResponse,
+    SimulatorStartRequest,
+    SimulatorStatusResponse,
     StatsResponse,
 )
 from app.scoring import FraudScorer
+from app.service import process_transaction
+from app.simulator import StreamSimulator
 from app.stats import StatsCalculator
 from app.storage import PredictionStorage
 
@@ -60,10 +64,13 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     # Initialize SQLite WAL persistence and analytics engine
     app.state.storage = PredictionStorage(settings.DB_PATH)
     app.state.stats_calc = StatsCalculator(settings.DB_PATH)
+    app.state.simulator = StreamSimulator(scorer=app.state.scorer, storage=app.state.storage)
 
     yield
 
     logger.info("Shutting down %s...", settings.PROJECT_NAME)
+    if hasattr(app.state, "simulator") and app.state.simulator:
+        app.state.simulator.stop()
 
 
 app = FastAPI(
@@ -151,27 +158,27 @@ def predict_transaction(
             detail="FraudScorer model is not loaded. Ensure artifacts exist in backend/artifacts/.",
         )
 
-    response, _ = scorer.predict_row(
+    response, record = process_transaction(
+        scorer=scorer,
         raw_features=payload.features,
         transaction_id=payload.transaction_id,
+        source="api",
         explain_mode=explain,
     )
 
     # Best-effort audit logging to SQLite WAL (never fails scoring response)
     storage: Optional[PredictionStorage] = getattr(request.app.state, "storage", None)
     if storage is not None:
-        raw_dt = payload.features.get("TransactionDT")
-        tx_dt = int(raw_dt) if raw_dt is not None and not str(raw_dt).lower() in ("nan", "none") else None
         storage.log_prediction(
-            transaction_id=response.transaction_id,
-            transaction_dt=tx_dt,
-            amount=float(payload.features["TransactionAmt"]),
-            score=response.score,
-            decision=response.decision.value,
-            latency_ms=response.latency_ms,
-            model_version=response.model_version,
-            source="api",
-            reasons=response.reasons,
+            transaction_id=record["transaction_id"],
+            transaction_dt=record["transaction_dt"],
+            amount=record["amount"],
+            score=record["score"],
+            decision=record["decision"],
+            latency_ms=record["latency_ms"],
+            model_version=record["model_version"],
+            source=record["source"],
+            reasons=record["reasons"],
         )
 
     return response
@@ -246,3 +253,90 @@ def reset_predictions(request: Request) -> AdminResetResponse:
 
     cleared = storage.reset_predictions()
     return AdminResetResponse(status="success", cleared_rows=cleared)
+
+
+@app.post(
+    "/simulator/start",
+    response_model=SimulatorStatusResponse,
+    status_code=status.HTTP_200_OK,
+    tags=["Traffic Simulator"],
+)
+def start_simulator(
+    request: Request,
+    payload: SimulatorStartRequest = SimulatorStartRequest(),
+) -> SimulatorStatusResponse:
+    """Launch the background streaming simulation of test card authorizations."""
+    scorer: Optional[FraudScorer] = getattr(request.app.state, "scorer", None)
+    if not scorer or not scorer.is_loaded:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Model is not loaded. Cannot run stream simulator without scoring artifacts.",
+        )
+
+    simulator: Optional[StreamSimulator] = getattr(request.app.state, "simulator", None)
+    if not simulator:
+        storage: PredictionStorage = getattr(request.app.state, "storage", None) or PredictionStorage(settings.DB_PATH)
+        simulator = StreamSimulator(scorer=scorer, storage=storage)
+        request.app.state.simulator = simulator
+
+    try:
+        simulator.start(
+            rate_per_sec=payload.rate_per_sec,
+            loop=payload.loop,
+            start_index=payload.start_index,
+            amount_multiplier=payload.amount_multiplier,
+        )
+    except RuntimeError as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc))
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc))
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+
+    return simulator.get_status()
+
+
+@app.post(
+    "/simulator/stop",
+    response_model=SimulatorStatusResponse,
+    status_code=status.HTTP_200_OK,
+    tags=["Traffic Simulator"],
+)
+def stop_simulator(request: Request) -> SimulatorStatusResponse:
+    """Stop the active background streaming simulation run."""
+    simulator: Optional[StreamSimulator] = getattr(request.app.state, "simulator", None)
+    if simulator:
+        simulator.stop()
+        return simulator.get_status()
+
+    return SimulatorStatusResponse(
+        state="idle",
+        sent=0,
+        total=0,
+        rate_per_sec=5,
+        pass_count=0,
+        amount_multiplier=1.0,
+    )
+
+
+@app.get(
+    "/simulator/status",
+    response_model=SimulatorStatusResponse,
+    status_code=status.HTTP_200_OK,
+    tags=["Traffic Simulator"],
+)
+def get_simulator_status(request: Request) -> SimulatorStatusResponse:
+    """Retrieve operational state, progress, and pacing metrics of the stream simulator."""
+    simulator: Optional[StreamSimulator] = getattr(request.app.state, "simulator", None)
+    if simulator:
+        return simulator.get_status()
+
+    return SimulatorStatusResponse(
+        state="idle",
+        sent=0,
+        total=0,
+        rate_per_sec=5,
+        pass_count=0,
+        amount_multiplier=1.0,
+    )
+
