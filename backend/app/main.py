@@ -16,13 +16,18 @@ from fastapi.responses import JSONResponse
 
 from app.config import settings
 from app.schemas import (
+    AdminResetResponse,
     ExplainMode,
     HealthResponse,
     ModelInfoResponse,
     PredictRequest,
     PredictResponse,
+    RecentPredictionsResponse,
+    StatsResponse,
 )
 from app.scoring import FraudScorer
+from app.stats import StatsCalculator
+from app.storage import PredictionStorage
 
 # Configure structured logging for SENTRIX
 logging.basicConfig(
@@ -51,6 +56,10 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
                 exc,
             )
             app.state.scorer = FraudScorer(lazy_load=True)
+
+    # Initialize SQLite WAL persistence and analytics engine
+    app.state.storage = PredictionStorage(settings.DB_PATH)
+    app.state.stats_calc = StatsCalculator(settings.DB_PATH)
 
     yield
 
@@ -147,4 +156,93 @@ def predict_transaction(
         transaction_id=payload.transaction_id,
         explain_mode=explain,
     )
+
+    # Best-effort audit logging to SQLite WAL (never fails scoring response)
+    storage: Optional[PredictionStorage] = getattr(request.app.state, "storage", None)
+    if storage is not None:
+        raw_dt = payload.features.get("TransactionDT")
+        tx_dt = int(raw_dt) if raw_dt is not None and not str(raw_dt).lower() in ("nan", "none") else None
+        storage.log_prediction(
+            transaction_id=response.transaction_id,
+            transaction_dt=tx_dt,
+            amount=float(payload.features["TransactionAmt"]),
+            score=response.score,
+            decision=response.decision.value,
+            latency_ms=response.latency_ms,
+            model_version=response.model_version,
+            source="api",
+            reasons=response.reasons,
+        )
+
     return response
+
+
+@app.get(
+    "/stats",
+    response_model=StatsResponse,
+    status_code=status.HTTP_200_OK,
+    tags=["Analytics & KPIs"],
+)
+def get_stats(
+    request: Request,
+    window_minutes: Optional[int] = Query(
+        default=None,
+        ge=1,
+        description="Rolling window in minutes to evaluate. Omit for all-time aggregate KPIs.",
+    ),
+) -> StatsResponse:
+    """Compute and return aggregate throughput, tier distributions, and latency metrics."""
+    stats_calc: Optional[StatsCalculator] = getattr(request.app.state, "stats_calc", None)
+    if not stats_calc:
+        stats_calc = StatsCalculator(settings.DB_PATH)
+    return stats_calc.calculate_stats(window_minutes=window_minutes)
+
+
+@app.get(
+    "/predictions/recent",
+    response_model=RecentPredictionsResponse,
+    status_code=status.HTTP_200_OK,
+    tags=["Analyst Queue"],
+)
+def get_recent_predictions(
+    request: Request,
+    limit: int = Query(default=50, ge=1, le=200, description="Max records to return"),
+    decision: Optional[str] = Query(
+        default=None,
+        description="Filter by operational tier: 'approve', 'review', or 'block'",
+    ),
+    since_id: Optional[int] = Query(
+        default=None,
+        ge=0,
+        description="Fetch only records with id > since_id for client-side polling",
+    ),
+) -> RecentPredictionsResponse:
+    """Fetch reverse-chronological scored transactions with reasons for analyst review queue."""
+    storage: Optional[PredictionStorage] = getattr(request.app.state, "storage", None)
+    if not storage:
+        storage = PredictionStorage(settings.DB_PATH)
+
+    items = storage.get_recent_predictions(limit=limit, decision=decision, since_id=since_id)
+    return RecentPredictionsResponse(items=items, total=len(items))
+
+
+@app.post(
+    "/admin/reset",
+    response_model=AdminResetResponse,
+    status_code=status.HTTP_200_OK,
+    tags=["Administration"],
+)
+def reset_predictions(request: Request) -> AdminResetResponse:
+    """Truncate the predictions table. Gated by ALLOW_ADMIN_RESET=1 environment variable."""
+    if not settings.ALLOW_ADMIN_RESET:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Admin reset is disabled. Set ALLOW_ADMIN_RESET=1 to permit database reset.",
+        )
+
+    storage: Optional[PredictionStorage] = getattr(request.app.state, "storage", None)
+    if not storage:
+        storage = PredictionStorage(settings.DB_PATH)
+
+    cleared = storage.reset_predictions()
+    return AdminResetResponse(status="success", cleared_rows=cleared)

@@ -121,3 +121,84 @@ class ModelInfoResponse(BaseModel):
         default=None,
         description="Offline validated test metrics and cost utility comparisons",
     )
+
+
+class DecisionStatsItem(BaseModel):
+    """Aggregate transaction counts and rate for a decision tier."""
+    count: int = Field(..., description="Transaction count")
+    rate: float = Field(..., description="Proportion of total transactions")
+
+
+class LatencyPercentiles(BaseModel):
+    """Inference latency percentiles in milliseconds."""
+    p50: float = Field(..., description="50th percentile (median) latency in ms")
+    p95: float = Field(..., description="95th percentile latency in ms")
+    p99: float = Field(..., description="99th percentile latency in ms")
+
+
+class ScoreHistogram(BaseModel):
+    """Fixed-edge risk score histogram bins and frequency counts."""
+    bins: List[float] = Field(
+        default=[0.0, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.4, 0.7, 1.0],
+        description="Histogram bin boundary edges",
+    )
+    counts: List[int] = Field(..., description="Frequency count per histogram bin")
+
+
+class LabeledStats(BaseModel):
+    """Evaluation metrics computed over simulated or labeled transactions."""
+    n: int = Field(..., description="Count of labeled transactions")
+    frauds: int = Field(..., description="Count of ground truth fraud transactions")
+    flagged: int = Field(..., description="Count of transactions flagged by model (review or block)")
+    flagged_frauds: int = Field(..., description="Count of ground truth frauds captured in flagged tier")
+    precision: float = Field(..., description="Precision of flagged tier")
+    recall: float = Field(..., description="Recall of flagged tier")
+
+
+class StatsResponse(BaseModel):
+    """Payload for GET /stats aggregate analytics endpoint."""
+    total: int = Field(..., description="Total transactions evaluated in window")
+    window_minutes: Optional[int] = Field(
+        default=None,
+        description="Rolling evaluation window in minutes, or null for all-time",
+    )
+    by_decision: Dict[str, DecisionStatsItem] = Field(
+        ..., description="Counts and rates by operational tier"
+    )
+    amount_by_decision: Dict[str, float] = Field(
+        ..., description="Total transaction monetary value processed by operational tier"
+    )
+    latency_ms: LatencyPercentiles = Field(..., description="Latency percentiles")
+    score_histogram: ScoreHistogram = Field(..., description="Score distribution histogram")
+    labeled: Optional[LabeledStats] = Field(
+        default=None, description="Metrics over transactions with known labels"
+    )
+
+
+class RecentPredictionItem(BaseModel):
+    """Individual transaction record for analyst review queue and feed."""
+    id: int = Field(..., description="Auto-increment record id")
+    ts_utc: str = Field(..., description="Scoring event timestamp (ISO-8601 UTC)")
+    transaction_id: str = Field(..., description="Transaction identifier")
+    transaction_dt: Optional[int] = Field(default=None, description="Dataset time offset in seconds")
+    amount: float = Field(..., description="Transaction monetary amount")
+    score: float = Field(..., description="Calculated fraud risk score")
+    decision: str = Field(..., description="Operational decision (approve, review, block)")
+    latency_ms: float = Field(..., description="Inference latency in milliseconds")
+    model_version: str = Field(..., description="Model version string")
+    source: str = Field(..., description="Data origin ('api' or 'simulator')")
+    actual_label: Optional[int] = Field(default=None, description="Ground truth label if known")
+    reasons: Optional[List[ReasonItem]] = Field(default=None, description="SHAP feature attributions")
+
+
+class RecentPredictionsResponse(BaseModel):
+    """Payload for GET /predictions/recent analyst feed endpoint."""
+    items: List[RecentPredictionItem] = Field(..., description="List of recent transaction predictions")
+    total: int = Field(..., description="Total rows matching query criteria")
+
+
+class AdminResetResponse(BaseModel):
+    """Payload for POST /admin/reset management endpoint."""
+    status: str = Field("success", description="Execution status")
+    cleared_rows: int = Field(..., description="Count of records cleared from database")
+
