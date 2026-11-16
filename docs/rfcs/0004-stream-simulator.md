@@ -1,6 +1,6 @@
 # RFC 0004: Stream Simulator and Replay Engine
 
-- **Status:** Proposed
+- **Status:** Implemented
 - **Author:** Babar
 - **Date:** 2026-11-16
 - **Related:** [RFC 0001: Scoring Service and API Contract](0001-scoring-service-and-api-contract.md), [RFC 0003: Prediction Logging and Stats](0003-prediction-logging-and-stats.md), [RFC 0005: Drift Monitoring](0005-drift-monitoring.md), [RFC 0007: React Dashboard](0007-react-dashboard.md)

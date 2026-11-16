@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from enum import Enum
 from typing import Any, Dict, List, Literal, Optional
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class ExplainMode(str, Enum):
@@ -201,4 +201,50 @@ class AdminResetResponse(BaseModel):
     """Payload for POST /admin/reset management endpoint."""
     status: str = Field("success", description="Execution status")
     cleared_rows: int = Field(..., description="Count of records cleared from database")
+
+
+class SimulatorState(str, Enum):
+    """Operational lifecycle state of the background streaming simulator."""
+    IDLE = "idle"
+    RUNNING = "running"
+    STOPPED = "stopped"
+    FINISHED = "finished"
+
+
+class SimulatorStartRequest(BaseModel):
+    """Payload to configure and initiate a stream replay run."""
+    rate_per_sec: int = Field(
+        default=5,
+        ge=1,
+        le=100,
+        description="Target replay throughput in transactions per second",
+    )
+    loop: bool = Field(
+        default=False,
+        description="Whether to loop continuously over the test stream sample",
+    )
+    start_index: int = Field(
+        default=0,
+        ge=0,
+        description="Row offset to commence playback from",
+    )
+    amount_multiplier: float = Field(
+        default=1.0,
+        gt=0.0,
+        description="Scale factor applied to TransactionAmt to simulate synthetic drift",
+    )
+
+
+class SimulatorStatusResponse(BaseModel):
+    """State, progress, and pacing metrics of the stream simulator."""
+    model_config = ConfigDict(populate_by_name=True)
+
+    state: SimulatorState = Field(..., description="Current operational state")
+    sent: int = Field(..., description="Count of transactions processed in current run")
+    total: int = Field(..., description="Total row capacity of stream sample")
+    rate_per_sec: int = Field(..., description="Target rate in transactions per second")
+    pass_count: int = Field(0, alias="pass", description="Number of complete dataset playback passes")
+    amount_multiplier: float = Field(1.0, description="Active amount scale multiplier")
+    started_at: Optional[str] = Field(None, description="ISO-8601 UTC timestamp of run initiation")
+
 
