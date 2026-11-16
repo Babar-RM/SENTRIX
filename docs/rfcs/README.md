@@ -12,7 +12,7 @@ Every non-trivial feature begins with an RFC following the standard template bel
 |---|---|---|---|---|
 | **0001** | Scoring Service and API Contract | **Implemented** | Core FastAPI service, Pydantic schemas, LightGBM inference, parity validation | [`0001-scoring-service-and-api-contract.md`](0001-scoring-service-and-api-contract.md) |
 | **0002** | Per-Transaction Explanations (TreeSHAP) | **Implemented** | Native TreeSHAP attribution, human-readable labels, conditional execution | [`0002-per-transaction-explanations.md`](0002-per-transaction-explanations.md) |
-| **0003** | Prediction Logging and Stats Service | **Proposed** | SQLite WAL logging, async resilience, KPI aggregations, review feed | [`0003-prediction-logging-and-stats.md`](0003-prediction-logging-and-stats.md) |
+| **0003** | Prediction Logging and Stats Service | **Implemented** | SQLite WAL logging, async resilience, KPI aggregations, review feed | [`0003-prediction-logging-and-stats.md`](0003-prediction-logging-and-stats.md) |
 | **0004** | Stream Simulator & Replay Engine | *Planned* | Replaying held-out test stream, synthetic clock synchronization, speed factors | Target: `0004-stream-simulator.md` |
 | **0005** | Real-Time Drift & Quality Monitoring | *Planned* | Population Stability Index (PSI), score drift, feature missingness shift | Target: `0005-drift-monitoring.md` |
 
