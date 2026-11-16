@@ -1,0 +1,2 @@
+"""SENTRIX automated test suite.
+"""
