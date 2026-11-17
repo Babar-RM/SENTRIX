@@ -248,3 +248,45 @@ class SimulatorStatusResponse(BaseModel):
     started_at: Optional[str] = Field(None, description="ISO-8601 UTC timestamp of run initiation")
 
 
+class DriftTier(str, Enum):
+    """Operational drift status tiers (RFC 0005)."""
+    OK = "ok"
+    WARNING = "warning"
+    ALERT = "alert"
+    INSUFFICIENT_DATA = "insufficient_data"
+
+
+class DriftFeatureItem(BaseModel):
+    """Per-feature drift measurement using Population Stability Index."""
+    name: str = Field(..., description="Feature column identifier")
+    psi: float = Field(..., description="Population Stability Index value")
+    level: DriftTier = Field(..., description="Feature drift tier: ok, warning, or alert")
+
+
+class DriftFlagRate(BaseModel):
+    """Flag rate comparison between live traffic and reference validation baseline."""
+    current: float = Field(..., description="Current evaluation window review+block proportion")
+    reference: float = Field(..., description="Offline reference validation baseline review+block proportion")
+
+
+class DriftReferenceMeta(BaseModel):
+    """Provenance metadata for baseline reference distributions."""
+    features: str = Field(default="train", description="Dataset split used for feature baselines")
+    scores: str = Field(default="validation", description="Dataset split used for score distribution baseline")
+
+
+class DriftResponse(BaseModel):
+    """Response payload for GET /drift real-time health and distribution monitoring."""
+    status: DriftTier = Field(..., description="Overall composite health status")
+    window_size: int = Field(..., description="Number of evaluated transactions in the sliding window")
+    score_psi: Optional[float] = Field(None, description="Overall risk score Population Stability Index")
+    flag_rate: Optional[DriftFlagRate] = Field(None, description="Live vs reference flagged rate comparison")
+    features: List[DriftFeatureItem] = Field(
+        default_factory=list, description="Top predictive features evaluated for distribution drift"
+    )
+    reference: DriftReferenceMeta = Field(
+        default_factory=DriftReferenceMeta, description="Reference baseline dataset split provenance"
+    )
+    generated_at: str = Field(..., description="ISO-8601 UTC timestamp when drift assessment was calculated")
+
+

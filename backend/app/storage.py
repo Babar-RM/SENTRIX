@@ -236,6 +236,42 @@ class PredictionStorage:
 
         return results
 
+    def get_monitor_records(
+        self, limit: int = 1000, source: Optional[str] = None
+    ) -> List[Dict[str, Any]]:
+        """Query recent prediction rows containing score, decision, amount, and monitor_json.
+
+        Used for real-time PSI drift monitoring (RFC 0005).
+        """
+        limit = max(100, min(limit, 5000))
+        query = "SELECT score, decision, amount, monitor_json FROM predictions WHERE 1=1"
+        params: List[Any] = []
+
+        if source:
+            query += " AND source = ?"
+            params.append(source.lower())
+
+        query += " ORDER BY id DESC LIMIT ?"
+        params.append(limit)
+
+        records: List[Dict[str, Any]] = []
+        try:
+            with self._get_connection() as conn:
+                rows = conn.execute(query, params).fetchall()
+                for row in rows:
+                    records.append(
+                        {
+                            "score": float(row["score"]),
+                            "decision": row["decision"],
+                            "amount": float(row["amount"]),
+                            "monitor_json": row["monitor_json"],
+                        }
+                    )
+        except Exception as exc:
+            logger.error("Failed to query monitor records: %s", exc)
+
+        return records
+
     def reset_predictions(self) -> int:
         """Clear all records from predictions table. Gated by admin credentials."""
         try:

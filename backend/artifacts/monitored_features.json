@@ -1,0 +1,48 @@
+{
+  "features": [
+    "V258",
+    "card1",
+    "C1",
+    "DeviceInfo",
+    "card2",
+    "C13",
+    "TransactionAmt",
+    "addr1",
+    "V294",
+    "C14",
+    "D2",
+    "R_emaildomain",
+    "D15",
+    "D10",
+    "P_emaildomain",
+    "id_31",
+    "dist1",
+    "card5",
+    "D4",
+    "ProductCD"
+  ],
+  "categorical_features": [
+    "ProductCD",
+    "P_emaildomain",
+    "R_emaildomain",
+    "DeviceInfo",
+    "id_31"
+  ],
+  "numeric_features": [
+    "TransactionAmt",
+    "card1",
+    "card2",
+    "addr1",
+    "dist1",
+    "C1",
+    "C13",
+    "C14",
+    "D2",
+    "D4",
+    "D10",
+    "D15",
+    "V258",
+    "V294",
+    "card5"
+  ]
+}
