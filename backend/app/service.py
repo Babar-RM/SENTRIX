@@ -6,11 +6,31 @@ and the streaming replay engine, preventing feature and logic discrepancies.
 
 from __future__ import annotations
 
+import json
 from datetime import datetime, timezone
-from typing import Any, Dict, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
+from app.config import settings
 from app.schemas import ExplainMode, PredictResponse
 from app.scoring import FraudScorer
+
+_MONITORED_FEATURES: Optional[List[str]] = None
+
+
+def get_monitored_features() -> List[str]:
+    """Retrieve list of feature names tracked for drift detection (RFC 0005)."""
+    global _MONITORED_FEATURES
+    if _MONITORED_FEATURES is None:
+        if settings.MONITORED_FEATURES_PATH.exists():
+            try:
+                with open(settings.MONITORED_FEATURES_PATH, "r", encoding="utf-8") as f:
+                    data = json.load(f)
+                    _MONITORED_FEATURES = data.get("features", [])
+            except Exception:
+                _MONITORED_FEATURES = []
+        else:
+            _MONITORED_FEATURES = []
+    return _MONITORED_FEATURES
 
 
 def process_transaction(
@@ -46,6 +66,18 @@ def process_transaction(
     except (ValueError, TypeError):
         amt = 0.0
 
+    # Extract monitored feature values for drift monitoring (RFC 0005)
+    monitored_cols = get_monitored_features()
+    monitor_data: Optional[Dict[str, Any]] = None
+    if monitored_cols:
+        monitor_data = {}
+        for col in monitored_cols:
+            if col in raw_features:
+                monitor_data[col] = raw_features[col]
+        # Always ensure TransactionAmt is stored
+        if "TransactionAmt" not in monitor_data:
+            monitor_data["TransactionAmt"] = amt
+
     record: Dict[str, Any] = {
         "ts_utc": datetime.now(timezone.utc).isoformat(),
         "transaction_id": response.transaction_id,
@@ -58,7 +90,7 @@ def process_transaction(
         "source": source,
         "actual_label": actual_label,
         "reasons": response.reasons,
-        "monitor_data": None,  # Hook for RFC 0005 drift feature values
+        "monitor_data": monitor_data,
     }
 
     return response, record

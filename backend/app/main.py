@@ -17,6 +17,7 @@ from fastapi.responses import JSONResponse
 from app.config import settings
 from app.schemas import (
     AdminResetResponse,
+    DriftResponse,
     ExplainMode,
     HealthResponse,
     ModelInfoResponse,
@@ -32,6 +33,7 @@ from app.service import process_transaction
 from app.simulator import StreamSimulator
 from app.stats import StatsCalculator
 from app.storage import PredictionStorage
+from app.drift import DriftCalculator, MonitoringNotConfiguredError
 
 # Configure structured logging for SENTRIX
 logging.basicConfig(
@@ -65,6 +67,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     app.state.storage = PredictionStorage(settings.DB_PATH)
     app.state.stats_calc = StatsCalculator(settings.DB_PATH)
     app.state.simulator = StreamSimulator(scorer=app.state.scorer, storage=app.state.storage)
+    app.state.drift_calc = DriftCalculator(storage=app.state.storage)
 
     yield
 
@@ -231,6 +234,31 @@ def get_recent_predictions(
 
     items = storage.get_recent_predictions(limit=limit, decision=decision, since_id=since_id)
     return RecentPredictionsResponse(items=items, total=len(items))
+
+
+@app.get(
+    "/drift",
+    response_model=DriftResponse,
+    status_code=status.HTTP_200_OK,
+    tags=["Drift Monitoring"],
+)
+def get_drift(
+    request: Request,
+    window: int = Query(default=1000, ge=100, le=5000, description="Evaluation window size"),
+    source: Optional[str] = Query(default=None, description="Filter by 'api' or 'simulator'"),
+) -> DriftResponse:
+    """Assess real-time feature and score distribution shifts using Population Stability Index (RFC 0005)."""
+    drift_calc: Optional[DriftCalculator] = getattr(request.app.state, "drift_calc", None)
+    if not drift_calc:
+        storage = getattr(request.app.state, "storage", None)
+        drift_calc = DriftCalculator(storage=storage)
+    try:
+        return drift_calc.calculate_drift(window=window, source=source)
+    except MonitoringNotConfiguredError:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="monitoring_not_configured",
+        )
 
 
 @app.post(

@@ -43,6 +43,8 @@ class Settings(BaseSettings):
     FEATURE_SPEC_PATH: Path = ARTIFACTS_DIR / "feature_spec.json"
     THRESHOLD_PATH: Path = ARTIFACTS_DIR / "threshold.json"
     MODEL_CARD_PATH: Path = ARTIFACTS_DIR / "model_card.json"
+    MONITORED_FEATURES_PATH: Path = ARTIFACTS_DIR / "monitored_features.json"
+    REFERENCE_STATS_PATH: Path = ARTIFACTS_DIR / "reference_stats.json"
 
     # Runtime and stream paths
     DB_PATH: Path = RUNTIME_DIR / "predictions.db"
@@ -51,6 +53,8 @@ class Settings(BaseSettings):
     # Operational controls
     ALLOW_ADMIN_RESET: bool = False
     SIM_MAX_RATE: int = 100
+    DRIFT_CACHE_TTL_SEC: int = 10
+    DRIFT_MIN_SAMPLE_SIZE: int = 300
 
     model_config = SettingsConfigDict(
         env_file=".env",

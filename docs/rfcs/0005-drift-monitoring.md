@@ -1,6 +1,6 @@
 # RFC 0005: Real-Time Drift and Data Quality Monitoring
 
-- **Status:** Proposed
+- **Status:** Implemented
 - **Author:** Babar
 - **Date:** 2026-11-16
 - **Related:** [RFC 0003: Prediction Logging and Stats](0003-prediction-logging-and-stats.md), [RFC 0004: Stream Simulator](0004-stream-simulator.md), [RFC 0007: React Dashboard](0007-react-dashboard.md)
