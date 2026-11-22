@@ -1,16 +1,15 @@
-"""Analytical KPI and aggregation computation module for SENTRIX.
-"""
+"""Analytical KPI and aggregation computation module for SENTRIX."""
 
 from __future__ import annotations
 
 import sqlite3
 from datetime import datetime, timedelta, timezone
-from typing import Any, Dict, List, Optional
+from typing import Any, List, Optional
+
 import numpy as np
 
 from app.schemas import (
     DecisionStatsItem,
-    DecisionTier,
     LabeledStats,
     LatencyPercentiles,
     ScoreHistogram,
@@ -72,7 +71,7 @@ class StatsCalculator:
         counts_by_decision = {"approve": 0, "review": 0, "block": 0}
         amount_by_decision = {"approve": 0.0, "review": 0.0, "block": 0.0}
 
-        for dec, amt in zip(decisions, amounts):
+        for dec, amt in zip(decisions, amounts, strict=False):
             if dec in counts_by_decision:
                 counts_by_decision[dec] += 1
                 amount_by_decision[dec] += amt
@@ -108,16 +107,18 @@ class StatsCalculator:
         if labeled_indices:
             n_labeled = len(labeled_indices)
             lbl_frauds = sum(1 for i in labeled_indices if actual_labels[i] == 1)
-            lbl_flagged = sum(
-                1 for i in labeled_indices if decisions[i] in ("review", "block")
-            )
+            lbl_flagged = sum(1 for i in labeled_indices if decisions[i] in ("review", "block"))
             lbl_flagged_frauds = sum(
-                1 for i in labeled_indices if actual_labels[i] == 1 and decisions[i] in ("review", "block")
+                1
+                for i in labeled_indices
+                if actual_labels[i] == 1 and decisions[i] in ("review", "block")
             )
 
             precision = round(lbl_flagged_frauds / lbl_flagged, 4) if lbl_flagged > 0 else 0.0
-            recall = round(lbl_frauds / lbl_frauds, 4) if lbl_frauds > 0 and lbl_flagged_frauds == lbl_frauds else (
-                round(lbl_flagged_frauds / lbl_frauds, 4) if lbl_frauds > 0 else 0.0
+            recall = (
+                round(lbl_frauds / lbl_frauds, 4)
+                if lbl_frauds > 0 and lbl_flagged_frauds == lbl_frauds
+                else (round(lbl_flagged_frauds / lbl_frauds, 4) if lbl_frauds > 0 else 0.0)
             )
 
             labeled_stats = LabeledStats(

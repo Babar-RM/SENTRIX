@@ -1,2 +1,1 @@
-"""SENTRIX automated test suite.
-"""
+"""SENTRIX automated test suite."""

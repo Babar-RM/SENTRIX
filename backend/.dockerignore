@@ -1,0 +1,15 @@
+**/__pycache__
+**/*.pyc
+**/*.pyo
+**/*.pyd
+.venv/
+runtime/*.db*
+runtime/predictions.db
+runtime/predictions.db-wal
+runtime/predictions.db-shm
+.pytest_cache/
+.coverage
+htmlcov/
+*.log
+tests/
+scripts/

@@ -1,9 +1,10 @@
-"""Unit tests for SENTRIX SQLite storage and persistence resilience (RFC 0003).
-"""
+"""Unit tests for SENTRIX SQLite storage and persistence resilience (RFC 0003)."""
 
+import sqlite3
 from pathlib import Path
-import pytest
+import sqlite3
 
+import pytest
 from app.schemas import ReasonItem
 from app.storage import PredictionStorage
 

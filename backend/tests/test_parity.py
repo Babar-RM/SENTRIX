@@ -1,11 +1,8 @@
-"""Parity test asserting exact score alignment between training notebook and backend.
-"""
+"""Parity test asserting exact score alignment between training notebook and backend."""
 
-from pathlib import Path
 import numpy as np
 import pandas as pd
 import pytest
-
 from app.config import settings
 from app.scoring import FraudScorer
 
@@ -20,7 +17,9 @@ def test_offline_online_inference_parity():
         or not settings.FEATURE_SPEC_PATH.exists()
         or not settings.THRESHOLD_PATH.exists()
     ):
-        pytest.skip("Parity test skipped: Model weights or stream sample not present in local workspace.")
+        pytest.skip(
+            "Parity test skipped: Model weights or stream sample not present in local workspace."
+        )
 
     scorer = FraudScorer(lazy_load=False)
     sample_df = pd.read_parquet(settings.STREAM_SAMPLE_PATH)

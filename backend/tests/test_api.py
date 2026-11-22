@@ -1,15 +1,14 @@
-"""Integration tests for SENTRIX FastAPI endpoints.
-"""
+"""Integration tests for SENTRIX FastAPI endpoints."""
 
 from unittest.mock import MagicMock
+
 import numpy as np
 import pytest
-from fastapi.testclient import TestClient
-
-from app.main import app
 from app.explain import TreeExplainer
+from app.main import app
 from app.schemas import DecisionTier
 from app.scoring import FraudScorer
+from fastapi.testclient import TestClient
 
 
 @pytest.fixture
@@ -154,7 +153,9 @@ def test_predict_when_model_unloaded_returns_503(client: TestClient):
 def test_global_exception_handler_masks_stack_trace(client: TestClient):
     """Verify Rule 3.6: 500 errors return sanitized response with request_id and no stack trace."""
     # Force an unhandled exception inside predict_row
-    client.app.state.scorer.predict_row = MagicMock(side_effect=RuntimeError("Secret database error"))
+    client.app.state.scorer.predict_row = MagicMock(
+        side_effect=RuntimeError("Secret database error")
+    )
 
     payload = {"features": {"TransactionAmt": 100.0}}
     response = client.post("/predict", json=payload)

@@ -7,7 +7,8 @@ and formats top-k risk drivers with human-readable descriptions.
 from __future__ import annotations
 
 import re
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List
+
 import lightgbm as lgb
 import numpy as np
 import pandas as pd

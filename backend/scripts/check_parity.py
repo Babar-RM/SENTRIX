@@ -16,10 +16,10 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 BACKEND_DIR = SCRIPT_DIR.parent
 sys.path.insert(0, str(BACKEND_DIR))
 
-import numpy as np
-import pandas as pd
-from app.config import settings
-from app.scoring import FraudScorer
+import numpy as np  # noqa: E402
+import pandas as pd  # noqa: E402
+from app.config import settings  # noqa: E402
+from app.scoring import FraudScorer  # noqa: E402
 
 PARITY_TOLERANCE = 1e-6
 
@@ -53,14 +53,16 @@ def run_parity_check() -> int:
         print("\nResolution steps:")
         print("  1. Download 'lgbm_final.txt' from GitHub Releases into 'backend/artifacts/'.")
         print("  2. Copy 'feature_spec.json' into 'backend/artifacts/'.")
-        print("  3. Run 'notebooks/07_export_for_backend.ipynb' to export 'stream_sample.parquet'.\n")
+        print(
+            "  3. Run 'notebooks/07_export_for_backend.ipynb' to export 'stream_sample.parquet'.\n"
+        )
         return 2
 
     # Initialize online scorer
     print("\n[1/3] Loading online FraudScorer and LightGBM model weights...")
     t0 = time.perf_counter()
     scorer = FraudScorer(lazy_load=False)
-    print(f"      Scorer initialized in {(time.perf_counter() - t0)*1000:.1f} ms.")
+    print(f"      Scorer initialized in {(time.perf_counter() - t0) * 1000:.1f} ms.")
     print(f"      Model version: {scorer.model_version}")
 
     # Load stream sample
