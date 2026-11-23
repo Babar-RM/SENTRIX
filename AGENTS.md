@@ -33,7 +33,7 @@ The platform features:
 | **Stream Simulator** | Implemented | Background replay engine with pacing, looping, and drift injection ([RFC 0004](docs/rfcs/0004-stream-simulator.md)) |
 | **Drift Monitoring** | Implemented | Real-time PSI, score distribution shift, missingness tracking ([RFC 0005](docs/rfcs/0005-drift-monitoring.md)) |
 | **Packaging & CI** | Implemented | Docker Compose, lightweight CI testing fixtures, GitHub Actions ([RFC 0006](docs/rfcs/0006-packaging-testing-and-ci.md)) |
-| **React Dashboard** | Planned | Interactive Vite/React UI, live feed, review queue with SHAP, KPI metrics ([RFC 0007](docs/rfcs/0007-react-dashboard.md)) |
+| **React Dashboard** | Implemented | Interactive Vite/React UI, live feed, review queue with SHAP, KPI metrics ([RFC 0007](docs/rfcs/0007-react-dashboard.md)) |
 | **Latency Benchmarking** | Planned | Serving optimization ladder and empirical benchmark report ([RFC 0008](docs/rfcs/0008-latency-benchmarking-and-optimization.md)) |
 
 ---
