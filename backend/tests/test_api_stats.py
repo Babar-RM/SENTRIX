@@ -1,19 +1,17 @@
-"""Integration tests for analytics, recent feeds, and admin management endpoints (RFC 0003).
-"""
+"""Integration tests for analytics, recent feeds, and admin management endpoints (RFC 0003)."""
 
 from pathlib import Path
 from unittest.mock import MagicMock
+
 import numpy as np
 import pytest
-from fastapi.testclient import TestClient
-
 from app.config import settings
 from app.explain import TreeExplainer
 from app.main import app
-from app.schemas import DecisionTier
 from app.scoring import FraudScorer
 from app.stats import StatsCalculator
 from app.storage import PredictionStorage
+from fastapi.testclient import TestClient
 
 
 @pytest.fixture

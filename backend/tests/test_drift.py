@@ -7,16 +7,11 @@ and FastAPI endpoint behaviors.
 
 from __future__ import annotations
 
-import json
 import math
 from pathlib import Path
-from typing import Any, Dict, List
-from unittest.mock import MagicMock
 
 import numpy as np
 import pytest
-from fastapi.testclient import TestClient
-
 from app.drift import (
     DriftCalculator,
     MonitoringNotConfiguredError,
@@ -24,14 +19,14 @@ from app.drift import (
     determine_psi_tier,
 )
 from app.main import app
-from app.schemas import DecisionTier, DriftTier
-from app.scoring import FraudScorer
+from app.schemas import DriftTier
 from app.storage import PredictionStorage
-
+from fastapi.testclient import TestClient
 
 # ---------------------------------------------------------------------------
 # Unit Tests: Mathematical PSI Calculation
 # ---------------------------------------------------------------------------
+
 
 def test_psi_hand_calculated_reference():
     """Verify PSI calculation against an analytical hand-calculated benchmark."""
@@ -75,6 +70,7 @@ def test_psi_vector_mismatch_raises():
 # Unit Tests: Binning and Categorical/Numeric Rules
 # ---------------------------------------------------------------------------
 
+
 def test_categorical_binning_handles_unseen_and_missing():
     """Verify categorical binning assigns unseen values to 'other' and nulls to 'missing'."""
     calc = DriftCalculator.__new__(DriftCalculator)
@@ -106,6 +102,7 @@ def test_numeric_binning_handles_missing_and_bounds():
 # Integration Tests: DriftCalculator Lifecycle & Heuristics
 # ---------------------------------------------------------------------------
 
+
 @pytest.fixture
 def mock_storage_with_data(tmp_path: Path):
     """Seed a test SQLite database with controlled prediction records."""
@@ -116,7 +113,9 @@ def mock_storage_with_data(tmp_path: Path):
         records = []
         for i in range(count):
             amt = float(50.0 * amount_scale)
-            decision = "approve" if score_val < 0.02 else ("block" if score_val >= 0.4116 else "review")
+            decision = (
+                "approve" if score_val < 0.02 else ("block" if score_val >= 0.4116 else "review")
+            )
             monitor_data = {
                 "TransactionAmt": amt,
                 "ProductCD": "W" if i % 2 == 0 else "C",
@@ -212,6 +211,7 @@ def test_drift_graceful_degradation_missing_artifacts(tmp_path: Path):
 # ---------------------------------------------------------------------------
 # API Endpoint Integration Tests: GET /drift
 # ---------------------------------------------------------------------------
+
 
 @pytest.fixture
 def api_client(tmp_path: Path):

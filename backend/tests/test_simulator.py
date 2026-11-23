@@ -1,20 +1,19 @@
-"""Unit and integration tests for the stream simulator replay engine (RFC 0004).
-"""
+"""Unit and integration tests for the stream simulator replay engine (RFC 0004)."""
 
 import time
 from pathlib import Path
 from unittest.mock import MagicMock
+
 import numpy as np
 import pandas as pd
 import pytest
-from fastapi.testclient import TestClient
-
 from app.explain import TreeExplainer
 from app.main import app
 from app.schemas import SimulatorState
 from app.scoring import FraudScorer
 from app.simulator import StreamSimulator
 from app.storage import PredictionStorage
+from fastapi.testclient import TestClient
 
 
 @pytest.fixture

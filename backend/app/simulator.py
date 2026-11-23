@@ -12,10 +12,11 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
+
 import pandas as pd
 
 from app.config import settings
-from app.schemas import ExplainMode, SimulatorStartRequest, SimulatorState, SimulatorStatusResponse
+from app.schemas import ExplainMode, SimulatorState, SimulatorStatusResponse
 from app.scoring import FraudScorer
 from app.service import process_transaction
 from app.storage import PredictionStorage
@@ -126,7 +127,11 @@ class StreamSimulator:
         """Return thread-safe snapshot of active simulator state."""
         with self._lock:
             # Check if thread finished naturally
-            if self.state == SimulatorState.RUNNING and self._thread and not self._thread.is_alive():
+            if (
+                self.state == SimulatorState.RUNNING
+                and self._thread
+                and not self._thread.is_alive()
+            ):
                 self.state = SimulatorState.FINISHED
 
             return SimulatorStatusResponse(
@@ -174,7 +179,9 @@ class StreamSimulator:
 
                 # Extract and isolate ground truth labels
                 raw_label = row.get("isFraud")
-                actual_label = int(raw_label) if raw_label is not None and not pd.isna(raw_label) else None
+                actual_label = (
+                    int(raw_label) if raw_label is not None and not pd.isna(raw_label) else None
+                )
 
                 # Clean features (Rule: never leak isFraud or notebook_score to model)
                 features = {k: v for k, v in row.items() if k not in ("isFraud", "notebook_score")}
@@ -182,7 +189,9 @@ class StreamSimulator:
                 # Apply synthetic perturbation if specified
                 if amount_multiplier != 1.0 and "TransactionAmt" in features:
                     try:
-                        features["TransactionAmt"] = float(features["TransactionAmt"]) * amount_multiplier
+                        features["TransactionAmt"] = (
+                            float(features["TransactionAmt"]) * amount_multiplier
+                        )
                     except (ValueError, TypeError):
                         pass
 

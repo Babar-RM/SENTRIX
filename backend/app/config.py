@@ -1,13 +1,11 @@
-"""Application configuration and filesystem path definitions for SENTRIX.
-"""
+"""Application configuration and filesystem path definitions for SENTRIX."""
 
 from __future__ import annotations
 
-import os
 from pathlib import Path
 from typing import List
-from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # Base Directory paths
 APP_DIR = Path(__file__).resolve().parent

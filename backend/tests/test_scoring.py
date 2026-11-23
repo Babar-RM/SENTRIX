@@ -1,12 +1,11 @@
-"""Unit tests for SENTRIX FraudScorer logic and feature alignment.
-"""
+"""Unit tests for SENTRIX FraudScorer logic and feature alignment."""
 
 from pathlib import Path
 from unittest.mock import MagicMock
+
 import numpy as np
 import pandas as pd
 import pytest
-
 from app.schemas import DecisionTier
 from app.scoring import FraudScorer
 
@@ -103,6 +102,7 @@ def test_predict_row_mock_booster(dummy_scorer: FraudScorer):
 def test_latency_benchmark_under_budget(dummy_scorer: FraudScorer):
     """Verify single-transaction scoring latency satisfies sub-50 ms p95 constraint (RFC 0001)."""
     import time
+
     mock_booster = MagicMock()
     mock_booster.predict.return_value = np.array([0.015])
     dummy_scorer.booster = mock_booster
@@ -125,8 +125,6 @@ def test_latency_benchmark_under_budget(dummy_scorer: FraudScorer):
 
     assert p95 < 50.0, f"p95 latency was {p95:.2f} ms (budget: < 50 ms)"
     assert p50 < 20.0, f"p50 latency was {p50:.2f} ms"
-
-
 
 
 def test_missing_artifacts_raises_filenotfound(tmp_path: Path):

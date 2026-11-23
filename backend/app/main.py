@@ -15,6 +15,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.config import settings
+from app.drift import DriftCalculator, MonitoringNotConfiguredError
 from app.schemas import (
     AdminResetResponse,
     DriftResponse,
@@ -33,7 +34,6 @@ from app.service import process_transaction
 from app.simulator import StreamSimulator
 from app.stats import StatsCalculator
 from app.storage import PredictionStorage
-from app.drift import DriftCalculator, MonitoringNotConfiguredError
 
 # Configure structured logging for SENTRIX
 logging.basicConfig(
@@ -101,7 +101,13 @@ app.add_middleware(
 async def global_exception_handler(request: Request, exc: Exception) -> JSONResponse:
     """Shield clients from raw internal server stack traces per SENTRIX security rules."""
     req_id = f"err_{uuid.uuid4().hex[:12]}"
-    logger.error("Unhandled exception [request_id=%s] on %s: %s", req_id, request.url.path, exc, exc_info=True)
+    logger.error(
+        "Unhandled exception [request_id=%s] on %s: %s",
+        req_id,
+        request.url.path,
+        exc,
+        exc_info=True,
+    )
     return JSONResponse(
         status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
         content={"detail": "Internal server error", "request_id": req_id},
@@ -258,7 +264,7 @@ def get_drift(
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="monitoring_not_configured",
-        )
+        ) from None
 
 
 @app.post(
@@ -303,7 +309,9 @@ def start_simulator(
 
     simulator: Optional[StreamSimulator] = getattr(request.app.state, "simulator", None)
     if not simulator:
-        storage: PredictionStorage = getattr(request.app.state, "storage", None) or PredictionStorage(settings.DB_PATH)
+        storage: PredictionStorage = getattr(
+            request.app.state, "storage", None
+        ) or PredictionStorage(settings.DB_PATH)
         simulator = StreamSimulator(scorer=scorer, storage=storage)
         request.app.state.simulator = simulator
 
@@ -315,11 +323,11 @@ def start_simulator(
             amount_multiplier=payload.amount_multiplier,
         )
     except RuntimeError as exc:
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc))
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
     except FileNotFoundError as exc:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc))
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
     except ValueError as exc:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
 
     return simulator.get_status()
 
@@ -367,4 +375,3 @@ def get_simulator_status(request: Request) -> SimulatorStatusResponse:
         pass_count=0,
         amount_multiplier=1.0,
     )
-

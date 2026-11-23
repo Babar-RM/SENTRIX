@@ -3,6 +3,10 @@
 __pycache__/
 *.pyc
 .pytest_cache/
+.coverage
+coverage.xml
+htmlcov/
+.ruff_cache/
 .env
 
 # Data and heavy artifacts (kept on Drive / Releases)

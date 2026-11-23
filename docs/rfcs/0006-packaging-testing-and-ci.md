@@ -1,6 +1,6 @@
 # RFC 0006: Packaging, Containerization, and CI/CD
 
-- **Status:** Proposed
+- **Status:** Implemented
 - **Author:** Babar
 - **Date:** 2026-11-16
 - **Related:** [RFC 0001](0001-scoring-service-and-api-contract.md) through [RFC 0005](0005-drift-monitoring.md), [RFC 0007](0007-react-dashboard.md)

@@ -50,7 +50,7 @@ def calculate_psi(
         )
 
     psi_total = 0.0
-    for a, e in zip(actual_proportions, reference_proportions):
+    for a, e in zip(actual_proportions, reference_proportions, strict=True):
         a_f = max(float(a), floor_eps)
         e_f = max(float(e), floor_eps)
         psi_total += (a_f - e_f) * math.log(a_f / e_f)
@@ -127,9 +127,7 @@ class DriftCalculator:
             self.reference_stats = None
             self.monitored_features = None
 
-    def calculate_drift(
-        self, window: int = 1000, source: Optional[str] = None
-    ) -> DriftResponse:
+    def calculate_drift(self, window: int = 1000, source: Optional[str] = None) -> DriftResponse:
         """Calculate real-time PSI drift across recent predictions."""
         if not self.is_configured:
             raise MonitoringNotConfiguredError(
@@ -316,9 +314,7 @@ class DriftCalculator:
             counts.append(missing_count)
         return counts
 
-    def _bin_categorical_values(
-        self, values: List[Any], top_categories: List[str]
-    ) -> List[int]:
+    def _bin_categorical_values(self, values: List[Any], top_categories: List[str]) -> List[int]:
         """Bin categorical values into top categories, 'other', and 'missing'."""
         cat_to_idx = {cat: i for i, cat in enumerate(top_categories)}
         counts = [0] * (len(top_categories) + 2)  # top_cats + other + missing

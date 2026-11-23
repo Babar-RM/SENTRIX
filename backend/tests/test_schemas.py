@@ -1,18 +1,12 @@
-"""Unit tests for SENTRIX request and response schemas.
-"""
+"""Unit tests for SENTRIX request and response schemas."""
 
 import pytest
-from pydantic import ValidationError
-
 from app.schemas import (
     DecisionTier,
-    ExplainMode,
-    HealthResponse,
-    ModelInfoResponse,
     PredictRequest,
-    PredictResponse,
     ThresholdValues,
 )
+from pydantic import ValidationError
 
 
 def test_predict_request_valid():

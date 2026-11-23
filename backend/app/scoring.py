@@ -146,9 +146,7 @@ class FraudScorer:
             len(self.categorical_cols),
         )
 
-    def build_feature_frame(
-        self, raw_features: Dict[str, Any]
-    ) -> Tuple[pd.DataFrame, List[str]]:
+    def build_feature_frame(self, raw_features: Dict[str, Any]) -> Tuple[pd.DataFrame, List[str]]:
         """Construct a single-row aligned DataFrame, gracefully handling missing and unseen values."""
         ignored_fields = [k for k in raw_features if k not in self.feature_set]
 

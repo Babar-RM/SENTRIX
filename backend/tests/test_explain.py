@@ -1,11 +1,10 @@
-"""Unit and integration tests for TreeSHAP explanations and feature attributions (RFC 0002).
-"""
+"""Unit and integration tests for TreeSHAP explanations and feature attributions (RFC 0002)."""
 
 from unittest.mock import MagicMock
+
 import numpy as np
 import pandas as pd
 import pytest
-
 from app.explain import (
     TreeExplainer,
     format_feature_value,
@@ -98,7 +97,7 @@ def test_tree_explainer_ranking_and_direction():
 def test_mathematical_additivity_invariant():
     """Verify sigmoid(sum(contribs)) == score within 1e-6 (RFC 0002 invariant)."""
     contribs_row = np.array([0.5, -0.3, 1.2, -0.8, -1.5])  # sum = -0.9
-    expected_prob = 1.0 / (1.0 + np.exp(-(-0.9)))
+    expected_prob = 1.0 / (1.0 + np.exp(0.9))
 
     assert TreeExplainer.verify_additivity(contribs_row, expected_prob, tolerance=1e-6)
     assert not TreeExplainer.verify_additivity(contribs_row, expected_prob + 1e-4, tolerance=1e-6)
@@ -135,22 +134,16 @@ def test_explain_execution_modes(scoring_fixture: FraudScorer):
     )
 
     # explain=auto on approve -> returns None
-    resp_auto_app, _ = scorer.predict_row(
-        {"TransactionAmt": 20.0}, explain_mode=ExplainMode.AUTO
-    )
+    resp_auto_app, _ = scorer.predict_row({"TransactionAmt": 20.0}, explain_mode=ExplainMode.AUTO)
     assert resp_auto_app.decision == DecisionTier.APPROVE
     assert resp_auto_app.reasons is None
 
     # explain=false on approve -> returns None
-    resp_false, _ = scorer.predict_row(
-        {"TransactionAmt": 20.0}, explain_mode=ExplainMode.FALSE
-    )
+    resp_false, _ = scorer.predict_row({"TransactionAmt": 20.0}, explain_mode=ExplainMode.FALSE)
     assert resp_false.reasons is None
 
     # explain=true on approve -> computes reasons
-    resp_true_app, _ = scorer.predict_row(
-        {"TransactionAmt": 20.0}, explain_mode=ExplainMode.TRUE
-    )
+    resp_true_app, _ = scorer.predict_row({"TransactionAmt": 20.0}, explain_mode=ExplainMode.TRUE)
     assert resp_true_app.reasons is not None
     assert len(resp_true_app.reasons) == 3
 
@@ -160,9 +153,7 @@ def test_explain_execution_modes(scoring_fixture: FraudScorer):
     )
 
     # explain=auto on block -> computes reasons
-    resp_auto_blk, _ = scorer.predict_row(
-        {"TransactionAmt": 500.0}, explain_mode=ExplainMode.AUTO
-    )
+    resp_auto_blk, _ = scorer.predict_row({"TransactionAmt": 500.0}, explain_mode=ExplainMode.AUTO)
     assert resp_auto_blk.decision == DecisionTier.BLOCK
     assert resp_auto_blk.reasons is not None
     assert len(resp_auto_blk.reasons) == 3
@@ -197,6 +188,7 @@ def test_explain_path_latency_benchmark(scoring_fixture: FraudScorer):
 
     assert resp_plain.reasons is None
     assert resp_explain.reasons is not None
+    assert plain_latency >= 0
+    assert explain_latency >= 0
     assert resp_plain.latency_ms >= 0
     assert resp_explain.latency_ms >= 0
-

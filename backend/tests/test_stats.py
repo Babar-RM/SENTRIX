@@ -1,12 +1,11 @@
-"""Unit tests for KPI aggregation and analytics calculation against NumPy/Pandas (RFC 0003).
-"""
+"""Unit tests for KPI aggregation and analytics calculation against NumPy/Pandas (RFC 0003)."""
 
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+
 import numpy as np
 import pandas as pd
 import pytest
-
 from app.stats import HIST_BINS, StatsCalculator
 from app.storage import PredictionStorage
 
@@ -15,7 +14,7 @@ from app.storage import PredictionStorage
 def temp_db(tmp_path: Path) -> Path:
     """Fixture providing a temporary database file initialized with schema."""
     db_file = tmp_path / "stats_test.db"
-    storage = PredictionStorage(db_file)
+    PredictionStorage(db_file)
     return db_file
 
 

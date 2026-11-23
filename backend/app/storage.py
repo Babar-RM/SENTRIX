@@ -32,7 +32,9 @@ class PredictionStorage:
         try:
             self.db_path.parent.mkdir(parents=True, exist_ok=True)
         except Exception as e:
-            logger.warning("Could not create database parent directory %s: %e", self.db_path.parent, e)
+            logger.warning(
+                "Could not create database parent directory %s: %e", self.db_path.parent, e
+            )
 
     def _get_connection(self) -> sqlite3.Connection:
         """Obtain a SQLite connection configured with WAL journal mode and busy timeout."""
@@ -65,9 +67,15 @@ class PredictionStorage:
                     );
                     """
                 )
-                conn.execute("CREATE INDEX IF NOT EXISTS idx_predictions_ts ON predictions(ts_utc);")
-                conn.execute("CREATE INDEX IF NOT EXISTS idx_predictions_decision ON predictions(decision);")
-                conn.execute("CREATE INDEX IF NOT EXISTS idx_predictions_source ON predictions(source);")
+                conn.execute(
+                    "CREATE INDEX IF NOT EXISTS idx_predictions_ts ON predictions(ts_utc);"
+                )
+                conn.execute(
+                    "CREATE INDEX IF NOT EXISTS idx_predictions_decision ON predictions(decision);"
+                )
+                conn.execute(
+                    "CREATE INDEX IF NOT EXISTS idx_predictions_source ON predictions(source);"
+                )
                 conn.commit()
             logger.info("SENTRIX Storage initialized at %s", self.db_path)
         except Exception as e:
@@ -141,7 +149,9 @@ class PredictionStorage:
         for r in records:
             ts = r.get("ts_utc") or datetime.now(timezone.utc).isoformat()
             reasons = r.get("reasons")
-            reasons_json = json.dumps([x.model_dump() for x in reasons]) if reasons else r.get("reasons_json")
+            reasons_json = (
+                json.dumps([x.model_dump() for x in reasons]) if reasons else r.get("reasons_json")
+            )
             monitor_data = r.get("monitor_data")
             monitor_json = json.dumps(monitor_data) if monitor_data else r.get("monitor_json")
 
@@ -177,7 +187,9 @@ class PredictionStorage:
                 conn.commit()
             return len(prepared_rows)
         except Exception as exc:
-            logger.warning("SENTRIX Storage Warning: Batch insert failed for %d records: %s", len(records), exc)
+            logger.warning(
+                "SENTRIX Storage Warning: Batch insert failed for %d records: %s", len(records), exc
+            )
             return 0
 
     def get_recent_predictions(
