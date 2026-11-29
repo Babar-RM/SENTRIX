@@ -76,23 +76,32 @@ def format_feature_value(val: Any) -> Any:
 class TreeExplainer:
     """In-memory TreeSHAP explainer utilizing LightGBM's native pred_contrib."""
 
-    def __init__(self, booster: lgb.Booster, feature_order: List[str]) -> None:
+    def __init__(
+        self,
+        booster: lgb.Booster,
+        feature_order: List[str],
+        num_threads: int = 1,
+    ) -> None:
         self.booster = booster
         self.feature_order = feature_order
         self.num_features = len(feature_order)
+        self.num_threads = num_threads
 
     def explain_frame(
         self,
-        df: pd.DataFrame,
+        df: Any,
         raw_features: Dict[str, Any],
         top_k: int = 5,
     ) -> List[ReasonItem]:
-        """Compute top-k feature attributions for a single-row DataFrame.
+        """Compute top-k feature attributions for a single-row DataFrame or NumPy array.
 
         Returns items ordered descending by absolute log-odds contribution.
         """
         # LightGBM booster.predict(df, pred_contrib=True) returns shape (1, num_features + 1)
-        contribs = self.booster.predict(df, pred_contrib=True)
+        try:
+            contribs = self.booster.predict(df, pred_contrib=True, num_threads=self.num_threads)
+        except TypeError:
+            contribs = self.booster.predict(df, pred_contrib=True)
 
         if isinstance(contribs, list):
             contribs = np.array(contribs)

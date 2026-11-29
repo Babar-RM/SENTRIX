@@ -17,7 +17,7 @@ Every non-trivial feature begins with an RFC following the standard template bel
 | **0005** | Real-Time Drift and Quality Monitoring | **Implemented** | Population Stability Index (PSI), score drift, feature missingness shift | [`0005-drift-monitoring.md`](0005-drift-monitoring.md) |
 | **0006** | Packaging, Containerization, and CI/CD | **Implemented** | Docker Compose, lightweight CI testing strategy, GitHub Actions | [`0006-packaging-testing-and-ci.md`](0006-packaging-testing-and-ci.md) |
 | **0007** | SENTRIX React Analyst Dashboard | **Implemented** | Interactive Vite/React UI, live feed, review queue with SHAP, KPI metrics | [`0007-react-dashboard.md`](0007-react-dashboard.md) |
-| **0008** | Latency Benchmarking and Serving Optimization | **Proposed** | Systematic benchmark harness, serving optimization ladder, latency reports | [`0008-latency-benchmarking-and-optimization.md`](0008-latency-benchmarking-and-optimization.md) |
+| **0008** | Latency Benchmarking and Serving Optimization | **Implemented** | Systematic benchmark harness, serving optimization ladder, latency reports | [`0008-latency-benchmarking-and-optimization.md`](0008-latency-benchmarking-and-optimization.md) |
 
 ---
 

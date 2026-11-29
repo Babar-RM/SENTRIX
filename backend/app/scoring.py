@@ -53,12 +53,16 @@ class FraudScorer:
         feature_spec_path: Optional[Path] = None,
         threshold_path: Optional[Path] = None,
         model_card_path: Optional[Path] = None,
+        num_threads: int = 1,
+        use_fast_path: bool = True,
         lazy_load: bool = False,
     ) -> None:
         self.model_path = model_path or settings.MODEL_PATH
         self.feature_spec_path = feature_spec_path or settings.FEATURE_SPEC_PATH
         self.threshold_path = threshold_path or settings.THRESHOLD_PATH
         self.model_card_path = model_card_path or settings.MODEL_CARD_PATH
+        self.num_threads = num_threads
+        self.use_fast_path = use_fast_path
 
         self.booster: Optional[lgb.Booster] = None
         self.explainer: Optional[TreeExplainer] = None
@@ -68,6 +72,8 @@ class FraudScorer:
         self.categorical_set: Set[str] = set()
         self.categories: Dict[str, List[str]] = {}
         self.category_sets: Dict[str, Set[str]] = {}
+        self.cat_to_code: Dict[str, Dict[str, int]] = {}
+        self.feature_to_idx: Dict[str, int] = {}
         self.numeric_cols: List[str] = []
 
         self.review_threshold: float = 0.0200
@@ -121,13 +127,19 @@ class FraudScorer:
             self.categorical_set = set(self.categorical_cols)
             self.categories = {c: spec["categories"][c] for c in self.categorical_cols}
             self.category_sets = {c: set(cats) for c, cats in self.categories.items()}
+            self.cat_to_code = {
+                c: {cat: i for i, cat in enumerate(cats)} for c, cats in self.categories.items()
+            }
+            self.feature_to_idx = {feat: i for i, feat in enumerate(self.feature_order)}
             self.numeric_cols = [c for c in self.feature_order if c not in self.categorical_set]
 
         # 3. Load model weights and compute version hash
         sha_prefix = compute_file_sha256(self.model_path)[:8]
         self.model_version = f"lgbm-{self.best_iteration}-{sha_prefix}"
         self.booster = lgb.Booster(model_file=str(self.model_path))
-        self.explainer = TreeExplainer(self.booster, self.feature_order)
+        self.explainer = TreeExplainer(
+            self.booster, self.feature_order, num_threads=self.num_threads
+        )
 
         # 4. Load model card if available
         if self.model_card_path.exists():
@@ -183,6 +195,37 @@ class FraudScorer:
 
         return df, ignored_fields
 
+    def build_feature_array(self, raw_features: Dict[str, Any]) -> Tuple[np.ndarray, List[str]]:
+        """Construct a contiguous 2D float64 NumPy array directly from raw feature dictionary.
+
+        Bypasses Pandas DataFrame construction for a ~30x feature-alignment speedup (RFC 0008).
+        Categorical features are mapped directly to integer category codes.
+        """
+        n_features = len(self.feature_order)
+        arr = np.full((1, n_features), np.nan, dtype=np.float64)
+        ignored_fields: List[str] = []
+
+        for k, val in raw_features.items():
+            idx = self.feature_to_idx.get(k)
+            if idx is None:
+                ignored_fields.append(k)
+                continue
+            if val is None:
+                continue
+
+            if k in self.categorical_set:
+                str_val = str(val)
+                code = self.cat_to_code[k].get(str_val)
+                if code is not None:
+                    arr[0, idx] = float(code)
+            else:
+                try:
+                    arr[0, idx] = float(val)
+                except (ValueError, TypeError):
+                    pass
+
+        return arr, ignored_fields
+
     def determine_decision(self, score: float) -> DecisionTier:
         """Map continuous risk score to operational decision tier."""
         if score >= self.block_threshold:
@@ -211,16 +254,27 @@ class FraudScorer:
         transaction_id: Optional[str] = None,
         explain_mode: ExplainMode = ExplainMode.AUTO,
         top_k: int = 5,
-    ) -> Tuple[PredictResponse, pd.DataFrame]:
-        """Score a single transaction payload, returning prediction response and aligned frame."""
+        use_fast_path: Optional[bool] = None,
+    ) -> Tuple[PredictResponse, Any]:
+        """Score a single transaction payload, returning prediction response and aligned representation."""
         if not self._is_loaded or self.booster is None:
             raise RuntimeError("FraudScorer is not initialized with model artifacts.")
 
         tx_id = transaction_id or f"txn_{uuid.uuid4().hex[:12]}"
+        fast = self.use_fast_path if use_fast_path is None else use_fast_path
 
         t_start = time.perf_counter()
-        df, ignored = self.build_feature_frame(raw_features)
-        raw_scores = self.booster.predict(df)
+        if fast:
+            arr, ignored = self.build_feature_array(raw_features)
+            feature_input: Any = arr
+        else:
+            df, ignored = self.build_feature_frame(raw_features)
+            feature_input = df
+
+        try:
+            raw_scores = self.booster.predict(feature_input, num_threads=self.num_threads)
+        except TypeError:
+            raw_scores = self.booster.predict(feature_input)
 
         score = float(raw_scores[0])
         decision = self.determine_decision(score)
@@ -228,7 +282,7 @@ class FraudScorer:
         # Conditionally generate explanations
         reasons: Optional[List[ReasonItem]] = None
         if self.should_explain(decision, explain_mode) and self.explainer is not None:
-            reasons = self.explainer.explain_frame(df, raw_features, top_k=top_k)
+            reasons = self.explainer.explain_frame(feature_input, raw_features, top_k=top_k)
 
         t_end = time.perf_counter()
         latency_ms = round((t_end - t_start) * 1000, 2)
@@ -246,13 +300,16 @@ class FraudScorer:
             ignored_fields=ignored,
             reasons=reasons,
         )
-        return resp, df
+        return resp, feature_input
 
     def score_frame(self, df: pd.DataFrame) -> np.ndarray:
         """Score a pre-constructed, categorical-typed DataFrame (used for parity verification)."""
         if not self._is_loaded or self.booster is None:
             raise RuntimeError("FraudScorer is not initialized with model artifacts.")
-        return self.booster.predict(df)
+        try:
+            return self.booster.predict(df, num_threads=self.num_threads)
+        except TypeError:
+            return self.booster.predict(df)
 
     def get_model_info(self) -> ModelInfoResponse:
         """Return metadata describing the active model and operational thresholds."""

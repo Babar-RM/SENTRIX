@@ -1,6 +1,6 @@
 # RFC 0008: Latency Benchmarking and Serving Optimization
 
-- **Status:** Proposed
+- **Status:** Implemented
 - **Author:** Babar
 - **Date:** 2026-11-16
 - **Related:** [RFC 0001: Scoring Service](0001-scoring-service-and-api-contract.md), [RFC 0002: TreeSHAP Explanations](0002-per-transaction-explanations.md)
